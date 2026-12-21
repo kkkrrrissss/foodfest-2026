@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Christmas 2026 Food Fest expense tracker</title>
+<meta name="description" content="Shared expense tracker for our Christmas 2026 team food fest: log what you paid, attach receipts, split equally, request payments.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fffaf5,#0c1c15);--card:light-dark(#ffffff,#13291f);--ink:light-dark(#2a1416,#f6efe6);--mute:light-dark(#7a6264,#b9c7bd);
+--line:light-dark(#f0dcd6,#244436);--red:#c8102e;--redd:#9e0c24;--pine:light-dark(#155e3b,#5fc48f);--gold:#f2b632;
+--owe:light-dark(#b3122c,#ff8a9a);--get:light-dark(#137a47,#6fdca2);--soft:light-dark(#fdf0ec,#18352a);--hd:light-dark(#c8102e,#ff6b7f)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Mountains of Christmas",cursive;line-height:1.05;margin:0}
+h2{font-size:34px;color:var(--hd)}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;width:100%;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);min-height:44px}
+textarea{min-height:64px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+label{display:block;font-weight:700;font-size:14px;margin:0 0 4px}
+button{cursor:pointer;border:0;border-radius:999px;min-height:44px;padding:0 18px;font-weight:800}
+.btn{background:var(--red);color:#fff}.btn:hover{background:var(--redd)}
+.ghost{background:transparent;border:2px solid var(--line)}.ghost:hover{border-color:var(--red)}
+.small{min-height:36px;padding:0 12px;font-size:14px}
+button:disabled{opacity:.5;cursor:not-allowed}
+a{color:var(--pine);font-weight:700}
+
+/* login */
+#login{position:fixed;inset:0;z-index:40;background:var(--red);display:grid;place-items:center;padding:16px;overflow:auto}
+#login[hidden]{display:none}
+.lg{background:var(--card);border-radius:26px;padding:28px 24px;width:min(100%,420px);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.lg h1{color:var(--hd);font-size:clamp(34px,8vw,44px);margin-bottom:6px}
+.lg p{margin:0 0 18px;color:var(--mute)}
+.lg .btn{width:100%;margin-top:6px}
+.lg .err{color:var(--owe);font-weight:700;font-size:14px;min-height:22px;margin:8px 0 0}
+.lg .setup{background:var(--soft);border-radius:14px;padding:12px 14px;font-size:14px}
+.lg code{font-size:13px}
+.flakebg{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+
+/* hero */
+.hero{background:var(--red);color:#fff;position:relative;overflow:hidden;padding:28px 16px 64px}
+.hero-in{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:center;position:relative;z-index:1}
+.hero h1{font-size:clamp(38px,6vw,60px)}
+.hero p{margin:8px 0 18px;font-size:17px;max-width:46ch;opacity:.95}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.28);border-radius:18px;padding:12px 14px}
+.stat b{display:block;font-size:clamp(22px,3.4vw,34px);line-height:1.1;font-weight:800}
+.stat span{font-size:13px;opacity:.9}
+.stat.gold{background:var(--gold);color:#3a2400;border-color:var(--gold)}
+.art svg{width:100%;height:auto;max-height:330px;display:block}
+.snowedge{position:absolute;left:0;right:0;bottom:-1px;height:40px;z-index:2}
+.snowedge svg{width:100%;height:100%;display:block}
+.flake{position:absolute;top:-10px;color:#fff;opacity:.8;animation:fall linear infinite;font-size:14px;user-select:none;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(180deg)}}
+@media (prefers-reduced-motion:reduce){.flake{animation:none;display:none}}
+
+.whobar{max-width:1240px;margin:-6px auto 0;padding:0 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;position:relative;z-index:3}
+.whobar .who{display:flex;gap:8px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:999px;padding:4px 6px 4px 14px;font-weight:700}
+#status{font-size:14px;color:var(--mute)}
+#status.warn{color:var(--owe);font-weight:700}
+
+main{max-width:1240px;margin:0 auto;padding:20px 16px 48px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start}
+.card{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:20px}
+.card h2{margin-bottom:12px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.f{margin-bottom:12px}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:12px;display:flex;gap:12px;align-items:center;background:var(--soft)}
+.drop input{border:0;background:transparent;padding:4px 0;min-height:0}
+.drop img{width:54px;height:54px;object-fit:cover;border-radius:10px;flex:none}
+
+.bal{display:grid;gap:10px}
+.brow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:16px}
+.bname{font-weight:800}
+.bar{height:10px;border-radius:99px;background:var(--soft);margin-top:4px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--pine)}
+.bsub{font-size:13px;color:var(--mute)}
+.pill{font-weight:800;font-size:14px;padding:6px 12px;border-radius:999px;white-space:nowrap;text-align:right}
+.pill.get{color:var(--get);background:color-mix(in srgb,var(--get) 14%,transparent)}
+.pill.owe{color:var(--owe);background:color-mix(in srgb,var(--owe) 14%,transparent)}
+.pill.even{color:var(--mute);background:var(--soft)}
+.settle{margin-top:18px;border-top:2px dashed var(--line);padding-top:14px}
+.settle h3{margin:0 0 8px;font-size:18px}
+.tx{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--soft);margin-bottom:8px;font-weight:700}
+.tx .amt{margin-left:auto;color:var(--hd);font-size:18px}
+.arrow{color:var(--mute);font-weight:600}
+.empty{color:var(--mute);text-align:center;padding:18px 8px}
+
+.list-head{display:flex;flex-wrap:wrap;gap:10px;align-items:end;justify-content:space-between;margin:28px 0 12px}
+.filters{display:flex;gap:10px;flex-wrap:wrap}
+.filters input,.filters select{width:auto;min-width:150px}
+.exps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.exp{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}
+.exp .t{font-weight:800;font-size:17px;overflow-wrap:anywhere}
+.exp .a{font-weight:800;font-size:20px;color:var(--hd);text-align:right}
+.meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:14px;color:var(--mute)}
+.tag{font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px;color:#fff}
+.note{grid-column:1/-1;font-size:14px;margin:0;overflow-wrap:anywhere}
+.rc{grid-column:1/-1;display:flex;gap:10px;align-items:center}
+.rc button.thumb{padding:0;border-radius:10px;overflow:hidden;width:64px;height:64px;min-height:0;background:var(--soft);flex:none}
+.rc img{width:100%;height:100%;object-fit:cover;display:block}
+.ex-act{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}
+
+.team{margin-top:28px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;align-items:start}
+.members{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.mem{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:999px;padding:4px 14px 4px 4px;font-weight:700}
+.mem .av{width:34px;height:34px;font-size:13px}
+.mem .you{font-size:12px;color:var(--pine);font-weight:800}
+.alert{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--gold);color:#3a2400;border-radius:18px;padding:12px 16px;margin-bottom:12px;font-weight:700}
+.alert span{flex:1 1 220px}
+.req{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--soft);margin-bottom:8px}
+.req .txt{flex:1 1 220px;font-weight:700}
+.req .when{display:block;font-size:13px;font-weight:600;color:var(--mute)}
+.chip{font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px}
+.chip.wait{background:var(--gold);color:#3a2400}.chip.done{background:var(--pine);color:var(--card)}
+
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#2a1416;color:#fff;padding:10px 12px 10px 18px;border-radius:999px;display:none;gap:12px;align-items:center;z-index:50;max-width:calc(100% - 32px);box-shadow:0 6px 24px rgba(0,0,0,.25)}
+#toast.on{display:flex}
+#toast button{background:var(--gold);color:#3a2400;min-height:36px}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;place-items:center;z-index:45;padding:20px}
+#lb.on{display:grid}
+#lb img{max-width:100%;max-height:85vh;border-radius:12px;background:#fff}
+#lb button{position:absolute;top:14px;right:14px;background:#fff;color:#2a1416}
+footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 32px}
+
+@media (max-width:860px){.hero-in,.grid,.team{grid-template-columns:minmax(0,1fr)}.art{order:-1;max-width:360px;margin:0 auto}.art svg{max-height:220px}}
+@media (max-width:480px){.stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.stats .stat:last-child{grid-column:1/-1}.row{grid-template-columns:minmax(0,1fr)}.filters input,.filters select{min-width:0;flex:1}}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="flakebg" id="lgSnow" aria-hidden="true"></div>
+  <div class="lg">
+    <h1>Christmas 2026 Food Fest</h1>
+    <p>Sign in to log expenses and settle up.</p>
+    <div id="lgSetup" class="setup" hidden></div>
+    <form id="lgForm" novalidate hidden>
+      <div class="f"><label for="lgWho">Who are you?</label><select id="lgWho"></select></div>
+      <div class="f"><label for="lgPass">Password</label><input id="lgPass" type="password" autocomplete="current-password"></div>
+      <button class="btn" id="lgBtn" type="submit">Sign in</button>
+      <p class="err" id="lgErr" role="alert"></p>
+    </form>
+    <p id="lgWait">Checking sign-in…</p>
+  </div>
+</div>
+
+<header class="hero" id="hero">
+  <div class="hero-in">
+    <div>
+      <h1>Christmas 2026 Food Fest</h1>
+      <p>Expense tracker. Log what you paid, add the receipt if you have it, and we split the total equally.</p>
+      <div class="stats">
+        <div class="stat"><b id="sTotal">–</b><span>Total spent</span></div>
+        <div class="stat gold"><b id="sShare">–</b><span id="sShareL">Each person's share</span></div>
+        <div class="stat"><b id="sCount">–</b><span>Expenses logged</span></div>
+      </div>
+    </div>
+    <div class="art" aria-hidden="true">
+      <svg viewBox="0 0 400 330">
+        <ellipse cx="200" cy="312" rx="170" ry="14" fill="#fff" opacity=".9"/>
+        <rect x="186" y="262" width="28" height="44" rx="4" fill="#6b3b1f"/>
+        <polygon points="200,40 290,150 110,150" fill="#155e3b"/>
+        <polygon points="200,90 315,215 85,215" fill="#1a7048"/>
+        <polygon points="200,150 340,275 60,275" fill="#155e3b"/>
+        <path d="M128 140 Q200 170 272 132" stroke="#f2b632" stroke-width="5" fill="none"/>
+        <path d="M110 204 Q200 240 292 196" stroke="#f2b632" stroke-width="5" fill="none"/>
+        <path d="M92 262 Q200 300 312 254" stroke="#f2b632" stroke-width="5" fill="none"/>
+        <g stroke="#fff" stroke-width="2">
+          <circle cx="170" cy="120" r="8" fill="#fff"/><circle cx="232" cy="128" r="8" fill="#f2b632"/>
+          <circle cx="150" cy="188" r="9" fill="#f2b632"/><circle cx="214" cy="198" r="9" fill="#e64b5f"/><circle cx="262" cy="178" r="8" fill="#fff"/>
+          <circle cx="128" cy="250" r="9" fill="#e64b5f"/><circle cx="186" cy="262" r="9" fill="#fff"/><circle cx="246" cy="250" r="9" fill="#f2b632"/><circle cx="298" cy="246" r="8" fill="#e64b5f"/>
+        </g>
+        <polygon points="200,14 208,34 230,34 212,46 219,67 200,54 181,67 188,46 170,34 192,34" fill="#f2b632" stroke="#fff" stroke-width="2"/>
+        <rect x="36" y="262" width="58" height="46" rx="6" fill="#fff"/><rect x="60" y="262" width="10" height="46" fill="#c8102e"/><rect x="36" y="278" width="58" height="9" fill="#c8102e"/>
+        <path d="M65 262 q-18 -20 -22 -4 q6 6 22 4 q16 2 22 -4 q-4 -16 -22 4" fill="#c8102e"/>
+        <rect x="300" y="270" width="48" height="38" rx="6" fill="#f2b632"/><rect x="319" y="270" width="10" height="38" fill="#155e3b"/>
+        <path d="M324 270 q-14 -16 -18 -3 q5 5 18 3 q13 2 18 -3 q-4 -13 -18 3" fill="#155e3b"/>
+        <ellipse cx="352" cy="252" rx="34" ry="8" fill="#fff"/>
+        <circle cx="340" cy="242" r="11" fill="#c98a4b"/><circle cx="362" cy="240" r="11" fill="#d99a58"/><circle cx="351" cy="230" r="10" fill="#c98a4b"/>
+        <circle cx="338" cy="240" r="2" fill="#4a2a12"/><circle cx="364" cy="238" r="2" fill="#4a2a12"/><circle cx="352" cy="228" r="2" fill="#4a2a12"/>
+      </svg>
+    </div>
+  </div>
+  <div class="snowedge" aria-hidden="true"><svg viewBox="0 0 1200 40" preserveAspectRatio="none"><path d="M0 40 V22 Q50 2 100 20 T200 18 T300 22 T400 16 T500 22 T600 14 T700 22 T800 18 T900 22 T1000 16 T1100 22 T1200 18 V40Z" fill="var(--bg)"/></svg></div>
+</header>
+
+<div class="whobar">
+  <div class="who"><span>Signed in as <b id="meName">…</b></span><button class="ghost small" id="signOut" type="button">Sign out</button></div>
+  <span id="status">Connecting…</span>
+</div>
+
+<main>
+  <div id="alerts"></div>
+  <div class="grid">
+    <section class="card" aria-labelledby="formH">
+      <h2 id="formH">Add an expense</h2>
+      <form id="form" novalidate>
+        <div class="f"><label for="title">What was it?</label><input id="title" maxlength="80" placeholder="Pizza, cake, fairy lights…" autocomplete="off"></div>
+        <div class="row">
+          <div class="f"><label for="amt">Amount</label><input id="amt" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00"></div>
+          <div class="f"><label for="paidBy">Paid by</label><select id="paidBy"></select><p class="hint" id="paidHint" hidden>You can only log what you paid.</p></div>
+        </div>
+        <div class="row">
+          <div class="f"><label for="cat">Category</label><select id="cat"></select></div>
+          <div class="f"><label for="date">Date</label><input id="date" type="date"></div>
+        </div>
+        <div class="f"><label for="note">Note (optional)</label><textarea id="note" maxlength="300" placeholder="Shop name, what's included…"></textarea></div>
+        <div class="f">
+          <label for="rcpt">Receipt (optional)</label>
+          <div class="drop"><img id="rcptPrev" alt="" hidden><input id="rcpt" type="file" accept="image/*,application/pdf"></div>
+          <p class="hint">Photos are shrunk automatically. PDFs up to 650 KB.</p>
+          <label id="rmWrap" hidden style="font-weight:600;margin-top:8px"><input type="checkbox" id="rmRcpt" style="width:auto;min-height:0;margin-right:6px">Remove the current receipt</label>
+        </div>
+        <div class="actions">
+          <button class="btn" id="saveBtn" type="submit">Add expense</button>
+          <button class="ghost" id="cancelEdit" type="button" hidden>Cancel edit</button>
+          <span class="hint" id="formMsg" role="status"></span>
+        </div>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="balH">
+      <h2 id="balH">Who owes what</h2>
+      <div class="bal" id="bal"></div>
+      <div class="settle" id="settleBox" hidden>
+        <h3>Settle up</h3>
+        <div id="settle"></div>
+        <button class="ghost small" id="copySum" type="button">Copy summary for the group chat</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="list-head">
+    <h2>All expenses</h2>
+    <div class="filters">
+      <input id="q" type="search" placeholder="Search" aria-label="Search expenses">
+      <select id="fWho" aria-label="Filter by person"><option value="">Everyone</option></select>
+    </div>
+  </div>
+  <div class="exps" id="list"><p class="empty">No expenses yet. The first mince pie is on someone!</p></div>
+
+  <div class="team">
+    <section class="card" aria-labelledby="reqH">
+      <h2 id="reqH">Payment requests</h2>
+      <div id="reqs"></div>
+    </section>
+    <section class="card" aria-labelledby="teamH">
+      <h2 id="teamH">The team</h2>
+      <div class="members" id="members"></div>
+      <p class="hint">Costs are split equally between everyone here.</p>
+    </section>
+  </div>
+</main>
+<footer>Merry Christmas and happy feasting!</footer>
+
+<div id="toast" role="status"><span id="toastT"></span><button id="toastB" type="button" hidden>Undo</button></div>
+<div id="lb" role="dialog" aria-label="Receipt"><img id="lbImg" alt="Receipt"><button id="lbX" type="button">Close</button></div>
+
+<script type="module">
+import { firebaseConfig, EMAIL_DOMAIN, MEMBERS, CURRENCY, ADMIN } from './firebase-config.js';
+
+const SDK = 'https://www.gstatic.com/firebasejs/11.0.2/';
+const $ = i => document.getElementById(i);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const CATS = [['food', 'Food', '#c8102e'], ['drinks', 'Drinks', '#1d6fb0'], ['dessert', 'Desserts', '#b8860b'], ['decor', 'Decor & games', '#155e3b'], ['other', 'Other', '#7a4fa0']];
+const COLORS = ['#c8102e', '#155e3b', '#b8860b', '#1d6fb0', '#7a4fa0', '#d0532a', '#0f7c7c', '#8c2f5b'];
+const members = MEMBERS.map((m, i) => ({ id: String(m.id), name: String(m.name), order: i }));
+
+let fs, auth, F = {}, me = '', expenses = [], reqs = [], editing = null, lastDel = null, unsubs = [];
+const receiptCache = new Map(), receiptLoading = new Set();
+
+const pad = n => String(n).padStart(2, '0');
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const fmtDate = s => { const p = String(s || '').split('-').map(Number); if (p.length !== 3 || !p[0]) return ''; return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); };
+const fmtWhen = ms => ms ? new Date(ms).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+const money = n => CURRENCY + Math.abs(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const initials = n => String(n || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+const mColor = id => COLORS[Math.max(0, members.findIndex(m => m.id === id)) % COLORS.length];
+const mName = id => members.find(m => m.id === id)?.name || 'Someone';
+const av = m => `<span class="av" style="background:${mColor(m.id)}">${esc(initials(m.name))}</span>`;
+const cat = k => CATS.find(c => c[0] === k) || CATS[4];
+const isAdmin = () => !!me && me === ADMIN;
+const canChange = e => isAdmin() || e.paidBy === me;
+const newId = () => crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+
+function status(t, warn) { const s = $('status'); s.textContent = t; s.className = warn ? 'warn' : ''; }
+let tt; function toast(t, undo) { $('toastT').textContent = t; $('toastB').hidden = !undo; $('toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('toast').classList.remove('on'), undo ? 7000 : 4000); }
+
+/* snow */
+function snow(host, n, h) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (let i = 0; i < n; i++) { const f = document.createElement('span'); f.className = 'flake'; f.textContent = '❄'; f.style.left = (Math.random() * 100) + '%'; f.style.fontSize = (8 + Math.random() * 12) + 'px'; f.style.animationDuration = (h + Math.random() * 9) + 's'; f.style.animationDelay = (-Math.random() * 12) + 's'; f.style.opacity = .4 + Math.random() * .5; host.appendChild(f); }
+}
+snow($('hero'), 22, 7); snow($('lgSnow'), 30, 9);
+
+/* static options */
+const opts = members.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
+$('cat').innerHTML = CATS.map(c => `<option value="${c[0]}">${c[1]}</option>`).join('');
+$('paidBy').innerHTML = '<option value="">Choose…</option>' + opts;
+$('fWho').innerHTML = '<option value="">Everyone</option>' + opts;
+$('lgWho').innerHTML = '<option value="">Pick your name</option>' + opts;
+try { const last = localStorage.getItem('ff26-last'); if (members.some(m => m.id === last)) $('lgWho').value = last; } catch (e) { }
+$('date').value = today();
+
+/* ---------- compute ---------- */
+function compute() {
+  const total = expenses.reduce((s, e) => s + (+e.amount || 0), 0);
+  const n = members.length, share = n ? total / n : 0, paid = {}, adj = {};
+  members.forEach(m => { paid[m.id] = 0; adj[m.id] = 0; });
+  expenses.forEach(e => { if (e.paidBy in paid) paid[e.paidBy] += +e.amount || 0; });
+  reqs.forEach(r => { if (r.status !== 'paid') return; const a = +r.amount || 0; if (r.from in adj) adj[r.from] += a; if (r.to in adj) adj[r.to] -= a; });
+  const rows = members.map(m => ({ m, paid: paid[m.id], settled: adj[m.id], net: paid[m.id] - share + adj[m.id] }));
+  const cr = rows.filter(r => r.net > 0.005).map(r => ({ m: r.m, a: r.net })).sort((a, b) => b.a - a.a);
+  const dr = rows.filter(r => r.net < -0.005).map(r => ({ m: r.m, a: -r.net })).sort((a, b) => b.a - a.a);
+  const tx = []; let i = 0, j = 0;
+  while (i < dr.length && j < cr.length) { const x = Math.min(dr[i].a, cr[j].a); tx.push({ from: dr[i].m, to: cr[j].m, amt: x }); dr[i].a -= x; cr[j].a -= x; if (dr[i].a < 0.005) i++; if (cr[j].a < 0.005) j++; }
+  return { total, share, rows, tx, n };
+}
+const openReq = (f, t) => reqs.find(r => r.status === 'requested' && r.from === f && r.to === t);
+
+/* ---------- render ---------- */
+function renderStats(c) {
+  $('sTotal').textContent = money(c.total);
+  $('sShare').textContent = money(c.share);
+  $('sShareL').textContent = `Each person's share (÷${c.n})`;
+  $('sCount').textContent = String(expenses.length);
+}
+function renderBal(c) {
+  const max = Math.max(1, ...c.rows.map(r => r.paid));
+  $('bal').innerHTML = c.rows.map(r => {
+    const cls = r.net > 0.005 ? 'get' : r.net < -0.005 ? 'owe' : 'even';
+    const txt = cls === 'get' ? 'gets back ' + money(r.net) : cls === 'owe' ? 'owes ' + money(r.net) : 'all square';
+    return `<div class="brow">${av(r.m)}<div><div class="bname">${esc(r.m.name)}${r.m.id === me ? ' <span class="bsub">(you)</span>' : ''}</div><div class="bsub">Paid ${money(r.paid)}${Math.abs(r.settled) > 0.005 ? ` · ${r.settled > 0 ? 'sent' : 'received'} ${money(r.settled)}` : ''}</div><div class="bar"><i style="width:${(r.paid / max * 100).toFixed(1)}%;background:${mColor(r.m.id)}"></i></div></div><span class="pill ${cls}">${txt}</span></div>`;
+  }).join('');
+  $('settleBox').hidden = !expenses.length && !reqs.length;
+  $('settle').innerHTML = c.tx.length ? c.tx.map(t => {
+    const open = openReq(t.from.id, t.to.id), key = esc(t.from.id + '|' + t.to.id + '|' + t.amt.toFixed(2));
+    let act = '';
+    if (me === t.to.id) act = open ? '<span class="chip wait">Requested</span>' : `<button class="btn small" data-req="${key}" type="button">Request payment</button>`;
+    else if (me === t.from.id) act = `<button class="btn small" data-pay="${key}" type="button">I've paid</button>`;
+    else if (open) act = '<span class="chip wait">Requested</span>';
+    return `<div class="tx">${esc(t.from.name)} <span class="arrow">pays</span> ${esc(t.to.name)}<span class="amt">${money(t.amt)}</span>${act ? `<span style="flex-basis:100%;display:flex;justify-content:flex-end">${act}</span>` : ''}</div>`;
+  }).join('') : '<p class="empty">Everyone is square. Ho ho ho!</p>';
+}
+function renderReqs() {
+  $('reqs').innerHTML = reqs.length ? reqs.map(r => {
+    const paidR = r.status === 'paid'; let act = '';
+    if (!paidR && me === r.from) act = `<button class="btn small" data-markpaid="${esc(r.id)}" type="button">I've paid</button>`;
+    else if (!paidR && me === r.to) act = `<button class="ghost small" data-markpaid="${esc(r.id)}" type="button">Mark received</button><button class="ghost small" data-cancel="${esc(r.id)}" type="button">Cancel</button>`;
+    else if (paidR && (me === r.from || me === r.to)) act = `<button class="ghost small" data-unpay="${esc(r.id)}" type="button">Undo</button>`;
+    const txt = r.kind === 'direct' ? `${esc(mName(r.from))} paid ${esc(mName(r.to))} ${money(+r.amount || 0)}` : `${esc(mName(r.to))} asked ${esc(mName(r.from))} for ${money(+r.amount || 0)}`;
+    return `<div class="req"><span class="txt">${txt}<span class="when">${paidR ? 'Paid ' + esc(fmtWhen(r.paidAt)) : 'Requested ' + esc(fmtWhen(r.at))}</span></span><span class="chip ${paidR ? 'done' : 'wait'}">${paidR ? 'Paid' : 'Waiting'}</span>${act}</div>`;
+  }).join('') : '<p class="empty">No requests yet. When someone owes you, press "Request payment" under Settle up.</p>';
+}
+function renderAlerts() {
+  $('alerts').innerHTML = reqs.filter(r => r.status === 'requested' && r.from === me).map(r =>
+    `<div class="alert"><span>${esc(mName(r.to))} is asking you for ${money(+r.amount || 0)}.</span><button class="btn small" data-markpaid="${esc(r.id)}" type="button">I've paid</button></div>`).join('');
+}
+function renderMembers() {
+  $('members').innerHTML = members.map(m => `<span class="mem">${av(m)}${esc(m.name)}${m.id === me ? ' <span class="you">you</span>' : ''}</span>`).join('');
+}
+function receiptHtml(e) {
+  const r = e.receipt; if (!r || !r.id) return '';
+  if (String(r.type || '').startsWith('image/')) {
+    const src = receiptCache.get(r.id);
+    return `<div class="rc"><button class="thumb" type="button" data-rid="${esc(r.id)}" aria-label="View receipt"><img data-rimg="${esc(r.id)}" ${src ? `src="${esc(src)}"` : ''} alt="Receipt"></button><span class="bsub">Receipt attached</span></div>`;
+  }
+  return `<div class="rc"><button class="ghost small" type="button" data-pdf="${esc(r.id)}">View receipt (${esc(r.name || 'PDF')})</button></div>`;
+}
+function renderList() {
+  const q = $('q').value.trim().toLowerCase(), who = $('fWho').value;
+  const rows = expenses.filter(e => (!who || e.paidBy === who) && (!q || [e.title, e.note, mName(e.paidBy), cat(e.cat)[1]].join(' ').toLowerCase().includes(q)));
+  $('list').innerHTML = rows.length ? rows.map(e => {
+    const c = cat(e.cat);
+    return `<article class="exp">
+    <div class="t">${esc(e.title)}</div><div class="a">${money(+e.amount || 0)}</div>
+    <div class="meta"><span class="tag" style="background:${c[2]}">${c[1]}</span><span>Paid by <b>${esc(mName(e.paidBy))}</b></span><span>${esc(fmtDate(e.date))}</span></div>
+    ${e.note ? `<p class="note">${esc(e.note)}</p>` : ''}${receiptHtml(e)}
+    ${canChange(e) ? `<div class="ex-act"><button class="ghost small" data-edit="${esc(e.id)}" type="button">Edit</button><button class="ghost small" data-del="${esc(e.id)}" type="button">Delete</button></div>` : ''}
+  </article>`;
+  }).join('') : `<p class="empty">${expenses.length ? 'Nothing matches that search.' : 'No expenses yet. The first mince pie is on someone!'}</p>`;
+  loadThumbs();
+}
+function render() { const c = compute(); renderStats(c); renderBal(c); renderMembers(); renderList(); renderReqs(); renderAlerts(); }
+
+/* ---------- receipts (stored in Firestore as small data URLs) ---------- */
+async function getReceipt(id) {
+  if (receiptCache.has(id)) return receiptCache.get(id);
+  const s = await F.getDoc(F.doc(fs, 'receipts', id));
+  const d = s.exists() ? String(s.data().data || '') : '';
+  const ok = /^data:(image\/(jpeg|png|webp|gif)|application\/pdf);base64,/.test(d) ? d : '';
+  receiptCache.set(id, ok);
+  return ok;
+}
+function loadThumbs() {
+  document.querySelectorAll('img[data-rimg]:not([src])').forEach(img => {
+    const id = img.dataset.rimg; if (receiptLoading.has(id)) return;
+    receiptLoading.add(id);
+    getReceipt(id).then(src => { if (src) document.querySelectorAll(`img[data-rimg="${CSS.escape(id)}"]`).forEach(i => i.src = src); }).catch(() => { }).finally(() => receiptLoading.delete(id));
+  });
+}
+function dataUrlToBlob(u) {
+  const [h, b] = u.split(','); const bin = atob(b); const a = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+  return new Blob([a], { type: h.slice(5, h.indexOf(';')) });
+}
+function readAsDataUrl(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); }); }
+async function shrinkImage(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("That image format can't be read here. Try a JPEG or PNG.")); i.src = url; });
+    let max = 1400, q = .72, out = '';
+    for (let k = 0; k < 6; k++) {
+      const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      out = c.toDataURL('image/jpeg', q);
+      if (out.length < 800000) break;
+      max *= .8; q = Math.max(.4, q - .08);
+    }
+    if (out.length >= 900000) throw new Error('That photo is too large even after shrinking.');
+    return out;
+  } finally { URL.revokeObjectURL(url); }
+}
+async function saveReceipt(file) {
+  let data, type, name = file.name.slice(0, 60);
+  if (file.type === 'application/pdf') {
+    if (file.size > 650 * 1024) throw new Error('PDF is over 650 KB. Take a photo of the bill instead.');
+    data = await readAsDataUrl(file); type = 'application/pdf';
+  } else { data = await shrinkImage(file); type = 'image/jpeg'; }
+  const id = newId();
+  await F.setDoc(F.doc(fs, 'receipts', id), { data, type, name, by: me, at: Date.now() });
+  receiptCache.set(id, data);
+  return { id, type, name };
+}
+
+/* ---------- form ---------- */
+function resetForm() {
+  editing = null; $('form').reset(); $('date').value = today(); $('cat').value = 'food'; $('paidBy').value = me;
+  $('saveBtn').textContent = 'Add expense'; $('cancelEdit').hidden = true; $('rmWrap').hidden = true; $('rcptPrev').hidden = true; $('formH').textContent = 'Add an expense';
+}
+$('rcpt').addEventListener('change', () => { const f = $('rcpt').files[0], p = $('rcptPrev'); if (f && f.type.startsWith('image/')) { p.src = URL.createObjectURL(f); p.hidden = false; } else p.hidden = true; });
+$('cancelEdit').addEventListener('click', resetForm);
+$('form').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  if (!fs || !me) return;
+  const title = $('title').value.trim(), amount = parseFloat($('amt').value), paidBy = isAdmin() ? $('paidBy').value : me;
+  if (!title) { $('title').focus(); return toast('Say what the expense was.'); }
+  if (!(amount > 0)) { $('amt').focus(); return toast('Enter an amount above zero.'); }
+  if (!paidBy) { $('paidBy').focus(); return toast('Choose who paid.'); }
+  const prev = editing ? expenses.find(x => x.id === editing) : null;
+  let receipt = prev?.receipt || null;
+  if ($('rmRcpt').checked) receipt = null;
+  const file = $('rcpt').files[0];
+  $('saveBtn').disabled = true;
+  try {
+    if (file) { $('formMsg').textContent = 'Saving receipt…'; receipt = await saveReceipt(file); }
+    $('formMsg').textContent = 'Saving…';
+    const id = editing || newId();
+    await F.setDoc(F.doc(fs, 'expenses', id), {
+      title: title.slice(0, 80), amount: Math.round(amount * 100) / 100, paidBy, cat: $('cat').value,
+      date: $('date').value || today(), note: $('note').value.trim().slice(0, 300), receipt,
+      by: me, at: prev?.at || Date.now(), editedAt: prev ? Date.now() : null
+    });
+    toast(prev ? 'Expense updated.' : 'Added "' + title + '". Merry spending!');
+    resetForm();
+  } catch (e) { toast(e?.code === 'permission-denied' ? "Your account isn't allowed to save. Check the Firestore rules." : (e?.message || 'Could not save. Try again.')); }
+  finally { $('saveBtn').disabled = false; $('formMsg').textContent = ''; }
+});
+
+/* list actions */
+$('list').addEventListener('click', async ev => {
+  const b = ev.target.closest('button'); if (!b || !fs) return;
+  if (b.dataset.rid) { const src = await getReceipt(b.dataset.rid).catch(() => ''); if (!src) return toast('Could not load the receipt.'); $('lbImg').src = src; $('lb').classList.add('on'); $('lbX').focus(); return; }
+  if (b.dataset.pdf) {
+    const w = window.open('', '_blank');
+    const src = await getReceipt(b.dataset.pdf).catch(() => '');
+    if (!src) { w?.close(); return toast('Could not load the receipt.'); }
+    const url = URL.createObjectURL(dataUrlToBlob(src));
+    if (w) w.location = url; else location.href = url;
+    return;
+  }
+  if (b.dataset.edit) {
+    const e = expenses.find(x => x.id === b.dataset.edit); if (!e || !canChange(e)) return; editing = e.id;
+    $('title').value = e.title || ''; $('amt').value = e.amount; $('paidBy').value = e.paidBy; $('cat').value = cat(e.cat)[0]; $('date').value = e.date || today(); $('note').value = e.note || ''; $('rcpt').value = ''; $('rcptPrev').hidden = true;
+    $('rmWrap').hidden = !e.receipt; $('rmRcpt').checked = false; $('saveBtn').textContent = 'Save changes'; $('cancelEdit').hidden = false; $('formH').textContent = 'Edit expense';
+    $('form').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); $('title').focus({ preventScroll: true }); return;
+  }
+  if (b.dataset.del) {
+    const e = expenses.find(x => x.id === b.dataset.del); if (!e || !canChange(e)) return;
+    const { id, ...data } = e; lastDel = { id, data };
+    try { await F.deleteDoc(F.doc(fs, 'expenses', id)); toast(`Deleted "${e.title}".`, true); if (editing === id) resetForm(); } catch (err) { toast(err?.message || 'Could not delete.'); }
+  }
+});
+$('toastB').addEventListener('click', async () => { if (!lastDel || !fs) return; const d = lastDel; lastDel = null; $('toast').classList.remove('on'); try { await F.setDoc(F.doc(fs, 'expenses', d.id), d.data); toast('Restored.'); } catch (e) { toast('Could not restore.'); } });
+$('lbX').addEventListener('click', () => $('lb').classList.remove('on'));
+$('lb').addEventListener('click', e => { if (e.target === $('lb')) $('lb').classList.remove('on'); });
+addEventListener('keydown', e => { if (e.key === 'Escape') $('lb').classList.remove('on'); });
+$('q').addEventListener('input', renderList); $('fWho').addEventListener('change', renderList);
+
+/* payments */
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('button'); if (!b || !fs) return; const d = b.dataset;
+  if (!(d.req || d.pay || d.markpaid || d.cancel || d.unpay)) return;
+  b.disabled = true;
+  try {
+    if (d.req) {
+      const [from, to, amt] = d.req.split('|'); if (openReq(from, to)) return;
+      await F.setDoc(F.doc(fs, 'requests', newId()), { from, to, amount: +amt, status: 'requested', kind: 'request', at: Date.now(), paidAt: null });
+      toast('Asked ' + mName(from) + ' for ' + money(+amt) + '.');
+    } else if (d.pay) {
+      const [from, to, amt] = d.pay.split('|'); const open = openReq(from, to);
+      if (open) await F.updateDoc(F.doc(fs, 'requests', open.id), { status: 'paid', paidAt: Date.now() });
+      else await F.setDoc(F.doc(fs, 'requests', newId()), { from, to, amount: +amt, status: 'paid', kind: 'direct', at: Date.now(), paidAt: Date.now() });
+      toast('Marked as paid. Thanks!');
+    } else if (d.markpaid) {
+      await F.updateDoc(F.doc(fs, 'requests', d.markpaid), { status: 'paid', paidAt: Date.now() }); toast('Marked as paid.');
+    } else if (d.cancel) {
+      await F.deleteDoc(F.doc(fs, 'requests', d.cancel)); toast('Request cancelled.');
+    } else if (d.unpay) {
+      const r = reqs.find(x => x.id === d.unpay); if (!r) return;
+      if (r.kind === 'direct') await F.deleteDoc(F.doc(fs, 'requests', r.id));
+      else await F.updateDoc(F.doc(fs, 'requests', r.id), { status: 'requested', paidAt: null });
+      toast('Payment undone.');
+    }
+  } catch (e) { toast(e?.message || 'Could not save. Try again.'); }
+  finally { b.disabled = false; }
+});
+
+$('copySum').addEventListener('click', async () => {
+  const c = compute();
+  const lines = [`Christmas 2026 Food Fest: total ${money(c.total)}, ${money(c.share)} each (${c.n} people)`, ...c.tx.map(t => `${t.from.name} pays ${t.to.name} ${money(t.amt)}`)];
+  try { await navigator.clipboard.writeText(lines.join('\n')); toast('Summary copied.'); } catch (e) { toast('Copy was blocked by the browser.'); }
+});
+
+/* ---------- login ---------- */
+function showLogin(msg) {
+  $('login').hidden = false; $('lgWait').hidden = true; $('lgForm').hidden = false; $('lgErr').textContent = msg || '';
+  $('lgPass').value = ''; ($('lgWho').value ? $('lgPass') : $('lgWho')).focus();
+}
+$('lgForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const who = $('lgWho').value, pass = $('lgPass').value;
+  if (!who) { $('lgErr').textContent = 'Pick your name.'; return $('lgWho').focus(); }
+  if (!pass) { $('lgErr').textContent = 'Enter your password.'; return $('lgPass').focus(); }
+  $('lgBtn').disabled = true; $('lgErr').textContent = '';
+  try { await F.signInWithEmailAndPassword(auth, who + '@' + EMAIL_DOMAIN, pass); try { localStorage.setItem('ff26-last', who); } catch (e) { } }
+  catch (e) {
+    const c = e?.code || '';
+    $('lgErr').textContent = /invalid-credential|wrong-password|user-not-found|invalid-email/.test(c) ? "That password doesn't match. Ask the organiser if you've forgotten it."
+      : /too-many-requests/.test(c) ? 'Too many tries. Wait a minute and try again.'
+      : /network/.test(c) ? 'No connection. Check your internet.' : (e?.message || 'Could not sign in.');
+    $('lgPass').select();
+  } finally { $('lgBtn').disabled = false; }
+});
+$('signOut').addEventListener('click', () => F.signOut(auth));
+
+function startData() {
+  status('Connecting…');
+  let got = 0;
+  const timer = setTimeout(() => status("Can't reach the database yet. What you see may be out of date.", true), 10000);
+  const ok = () => { if (++got === 2) { clearTimeout(timer); status('Synced live with your team'); } };
+  const fail = e => { clearTimeout(timer); status(e?.code === 'permission-denied' ? 'Access denied by the database rules.' : 'Lost the connection. Reload to try again.', true); };
+  unsubs.push(F.onSnapshot(F.collection(fs, 'expenses'), s => {
+    expenses = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || (b.at || 0) - (a.at || 0));
+    render(); ok();
+  }, fail));
+  unsubs.push(F.onSnapshot(F.collection(fs, 'requests'), s => {
+    reqs = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.status === 'requested') - (a.status === 'requested') || (b.paidAt || b.at || 0) - (a.paidAt || a.at || 0));
+    render(); ok();
+  }, fail));
+}
+function stopData() { unsubs.forEach(u => u()); unsubs = []; expenses = []; reqs = []; receiptCache.clear(); }
+
+/* ---------- boot ---------- */
+render();
+if (!firebaseConfig || !firebaseConfig.apiKey || /PASTE/i.test(firebaseConfig.apiKey)) {
+  $('lgWait').hidden = true; $('lgSetup').hidden = false;
+  $('lgSetup').innerHTML = 'Almost there! Paste your Firebase settings into <code>firebase-config.js</code>, then reload. The steps are in <code>README.md</code>.';
+} else {
+  try {
+    const [app, a, f] = await Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-firestore.js')]);
+    F = { ...a, ...f };
+    const fbApp = app.initializeApp(firebaseConfig);
+    auth = a.getAuth(fbApp); fs = f.getFirestore(fbApp);
+    a.onAuthStateChanged(auth, user => {
+      stopData();
+      if (!user) { me = ''; render(); return showLogin(); }
+      const id = String(user.email || '').split('@')[0];
+      if (!members.some(m => m.id === id)) { a.signOut(auth); return showLogin("That account isn't on the team list."); }
+      me = id; $('meName').textContent = mName(me); $('paidBy').value = me;
+      $('paidBy').disabled = !isAdmin(); $('paidHint').hidden = isAdmin(); resetForm();
+      $('login').hidden = true; render(); startData();
+    });
+  } catch (e) {
+    $('lgWait').textContent = "Couldn't load Firebase. Check your internet connection and reload.";
+  }
+}
+</script>
+</body>
+</html>

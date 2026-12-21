@@ -1,0 +1,61 @@
+rules_version = '2';
+// Paste this into Firebase console > Firestore Database > Rules, then press Publish.
+// Only these four accounts can read or write anything.
+// Krishika (the organiser) can log, edit and delete any expense.
+// Everyone else can only log, edit and delete expenses they paid for themselves.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isTeam() {
+      return request.auth != null && request.auth.token.email in [
+        'krishika@cxfoodfest2026.com',
+        'yesha@cxfoodfest2026.com',
+        'umang@cxfoodfest2026.com',
+        'yasin@cxfoodfest2026.com'
+      ];
+    }
+    function isAdmin() {
+      return isTeam() && request.auth.token.email == 'krishika@cxfoodfest2026.com';
+    }
+    // True when the member id (e.g. 'yesha') belongs to whoever is signed in.
+    function isMe(memberId) {
+      return memberId is string && request.auth.token.email == memberId + '@cxfoodfest2026.com';
+    }
+    function validExpense() {
+      return request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 80;
+    }
+
+    match /expenses/{id} {
+      allow read: if isTeam();
+      allow create: if isTeam() && validExpense()
+        && (isAdmin() || isMe(request.resource.data.paidBy));
+      allow update: if isTeam() && validExpense()
+        && (isAdmin() || (isMe(resource.data.paidBy) && isMe(request.resource.data.paidBy)));
+      allow delete: if isAdmin() || (isTeam() && isMe(resource.data.paidBy));
+    }
+
+    // Payment requests: you can only create or change ones you are part of.
+    match /requests/{id} {
+      allow read: if isTeam();
+      allow create, update: if isTeam()
+        && request.resource.data.amount is number
+        && request.resource.data.status in ['requested', 'paid']
+        && (isAdmin() || isMe(request.resource.data.from) || isMe(request.resource.data.to));
+      allow delete: if isAdmin() || (isTeam() && (isMe(resource.data.from) || isMe(resource.data.to)));
+    }
+
+    match /receipts/{id} {
+      allow read, delete: if isTeam();
+      allow create, update: if isTeam()
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 1000000;
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
