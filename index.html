@@ -121,6 +121,28 @@ main{max-width:1240px;margin:0 auto;padding:20px 16px 48px}
 .chip{font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px}
 .chip.wait{background:var(--gold);color:#3a2400}.chip.done{background:var(--pine);color:var(--card)}
 
+.jump{display:flex;gap:6px;flex-wrap:wrap}
+.jump a{padding:6px 14px;border-radius:999px;background:var(--card);border:2px solid var(--line);text-decoration:none;color:var(--ink);font-size:14px}
+.jump a:hover{border-color:var(--red)}
+.prog{flex:1 1 220px;max-width:360px;font-size:14px}
+.prog .bar{height:12px;margin-top:4px}
+.ckgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px;align-items:start}
+.ckcard h3,.dish h3{margin:0;font-size:20px}
+ul.ck{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px}
+ul.ck li{display:flex;gap:12px;align-items:center;padding:6px;border-radius:12px}
+ul.ck li.done{background:var(--soft)}
+.box{width:36px;height:36px;min-height:36px;padding:0;border-radius:10px;border:3px solid var(--pine);background:transparent;flex:none;position:relative}
+.box:hover{background:var(--soft)}
+li.done .box,li.done .box:disabled{background:var(--pine);opacity:1;cursor:default}
+li.done .box::after{content:'';position:absolute;left:10px;top:4px;width:8px;height:15px;border:solid var(--card);border-width:0 3px 3px 0;transform:rotate(45deg)}
+.lbl{flex:1;display:flex;flex-direction:column;line-height:1.3}
+.nm{font-weight:700}
+li.done .nm{text-decoration:line-through;color:var(--mute)}
+.nt{font-size:13px;color:var(--mute)}
+.by{font-size:13px;color:var(--pine);font-weight:700}
+.dishes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px;align-items:start}
+.dish h3{font-family:"Mountains of Christmas",cursive;font-size:30px;color:var(--hd);margin-bottom:6px}
+.dish ul{margin:0;padding-left:20px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#2a1416;color:#fff;padding:10px 12px 10px 18px;border-radius:999px;display:none;gap:12px;align-items:center;z-index:50;max-width:calc(100% - 32px);box-shadow:0 6px 24px rgba(0,0,0,.25)}
 #toast.on{display:flex}
 #toast button{background:var(--gold);color:#3a2400;min-height:36px}
@@ -194,6 +216,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 32px}
 
 <div class="whobar">
   <div class="who"><span>Signed in as <b id="meName">…</b></span><button class="ghost small" id="signOut" type="button">Sign out</button></div>
+  <nav class="jump" aria-label="Sections"><a href="#expenses">Expenses</a><a href="#checklist">Checklist</a><a href="#menu">Menu</a></nav>
   <span id="status">Connecting…</span>
 </div>
 
@@ -238,7 +261,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 32px}
     </section>
   </div>
 
-  <div class="list-head">
+  <div class="list-head" id="expenses">
     <h2>All expenses</h2>
     <div class="filters">
       <input id="q" type="search" placeholder="Search" aria-label="Search expenses">
@@ -246,6 +269,15 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 32px}
     </div>
   </div>
   <div class="exps" id="list"><p class="empty">No expenses yet. The first mince pie is on someone!</p></div>
+
+  <div class="list-head" id="checklist">
+    <h2>Shopping checklist</h2>
+    <div class="prog"><b id="ckCount">–</b><div class="bar"><i id="ckBar" style="width:0"></i></div></div>
+  </div>
+  <div class="ckgrid" id="ckGroups"></div>
+
+  <div class="list-head" id="menu"><h2>On the menu</h2></div>
+  <div class="dishes" id="dishes"></div>
 
   <div class="team">
     <section class="card" aria-labelledby="reqH">
@@ -273,6 +305,33 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const CATS = [['food', 'Food', '#c8102e'], ['drinks', 'Drinks', '#1d6fb0'], ['dessert', 'Desserts', '#b8860b'], ['decor', 'Decor & games', '#155e3b'], ['other', 'Other', '#7a4fa0']];
 const COLORS = ['#c8102e', '#155e3b', '#b8860b', '#1d6fb0', '#7a4fa0', '#d0532a', '#0f7c7c', '#8c2f5b'];
 const members = MEMBERS.map((m, i) => ({ id: String(m.id), name: String(m.name), order: i }));
+
+/* Shopping checklist: [id, item, note]. Keep ids unchanged once people start ticking. */
+const CHECKLIST = [
+  { group: 'Pre-order', who: 'Yasin & Umang', items: [
+    ['puri', 'Puri (pani puri)', 'Around 400'], ['papdi', 'Papdi puri', '200'], ['nachos', 'Nachos', '30 packets']] },
+  { group: 'DMart run', who: 'Yasin & Umang', items: [
+    ['chana', 'Chana'], ['curd', 'Curd', '2 small packets (optional, papdi chaat uses it)'], ['cheese', 'Cheese', '1–2 kg'],
+    ['oregano', 'Oregano'], ['salt', 'Salt'], ['chaat-masala', 'Chaat masala'], ['black-salt', 'Black salt'],
+    ['red-chilli-powder', 'Red chilli powder', 'For papdi chaat (added from the recipe)'],
+    ['cumin-powder', 'Roasted cumin powder', 'For papdi chaat (added from the recipe)'],
+    ['tissues', 'Tissue packets', '3–4'], ['gloves', 'Hand gloves'], ['caps', 'Caps'], ['garbage-bags', 'Garbage bags']] },
+  { group: 'Disposables', who: 'Yesha & Krishika', items: [
+    ['plates', 'Plates', '3 types'], ['glasses', 'Glasses'], ['spoons', 'Spoons']] },
+  { group: 'Veggies', who: 'Yesha & Krishika', items: [
+    ['potato', 'Potato'], ['onion', 'Onion'], ['tomato', 'Tomato'], ['capsicum', 'Capsicum'], ['corn', 'Sweet corn'],
+    ['mint', 'Mint'], ['green-chilli', 'Green chillies'], ['red-chilli', 'Red chillies'], ['ginger', 'Ginger'],
+    ['coriander', 'Coriander'], ['lemon', 'Lemon']] },
+  { group: 'Chutneys, sev & pani', who: 'Yesha & Krishika', items: [
+    ['chutney-green', 'Green chutney'], ['chutney-red', 'Red chutney'], ['chutney-tamarind', 'Sweet tamarind chutney'],
+    ['sev', 'Barik sev / farsan', 'Check how much comes in 1 kg'], ['pani', 'Pani (tikhu-mithu)', 'Quantity to discuss']] }
+];
+const DISHES = [
+  ['Papdi chaat', ['Boiled potatoes', 'Papdi (crispy puris)', 'Chopped coriander', 'Chopped onion', 'Sev', 'Black salt', 'Red chilli powder', 'Roasted cumin powder', 'Chaat masala', 'Tamarind chutney', 'Green chutney (coriander and mint)', 'Curd']],
+  ['Pani puri', ['Boiled potatoes', 'Puri (golgappa)', 'Tikhu-mithu pani', 'Chaat masala', 'Regular salt', 'Black salt', 'Lemon juice']],
+  ['Nachos chaat', ['Nachos', 'Capsicum', 'Chopped tomato', 'Chopped onion', 'Boiled sweet corn', 'Green chutney', 'Grated cheese']]
+];
+let ticks = {};
 
 let fs, auth, F = {}, me = '', expenses = [], reqs = [], editing = null, lastDel = null, unsubs = [];
 const receiptCache = new Map(), receiptLoading = new Set();
@@ -389,7 +448,36 @@ function renderList() {
   }).join('') : `<p class="empty">${expenses.length ? 'Nothing matches that search.' : 'No expenses yet. The first mince pie is on someone!'}</p>`;
   loadThumbs();
 }
-function render() { const c = compute(); renderStats(c); renderBal(c); renderMembers(); renderList(); renderReqs(); renderAlerts(); }
+function renderChecklist() {
+  const all = CHECKLIST.flatMap(g => g.items), done = all.filter(i => ticks[i[0]]).length;
+  $('ckCount').textContent = `${done} of ${all.length} done`;
+  $('ckBar').style.width = (all.length ? done / all.length * 100 : 0).toFixed(1) + '%';
+  $('ckGroups').innerHTML = CHECKLIST.map(g => {
+    const gd = g.items.filter(i => ticks[i[0]]).length;
+    return `<section class="card ckcard"><h3>${esc(g.group)}</h3><p class="bsub" style="margin:0">${esc(g.who)} · ${gd} of ${g.items.length}</p><ul class="ck">${g.items.map(([id, label, note]) => {
+      const t = ticks[id], undo = t && me && (isAdmin() || t.by === me);
+      return `<li class="${t ? 'done' : ''}"><button class="box" type="button" data-tick="${esc(id)}" ${t ? 'disabled' : ''} aria-pressed="${t ? 'true' : 'false'}" aria-label="${t ? 'Done: ' : 'Tick off '}${esc(label)}"></button>
+        <span class="lbl"><span class="nm">${esc(label)}</span>${note ? `<span class="nt">${esc(note)}</span>` : ''}${t ? `<span class="by">Ticked by ${esc(mName(t.by))} · ${esc(fmtWhen(t.at))}</span>` : ''}</span>
+        ${undo ? `<button class="ghost small" data-untick="${esc(id)}" type="button">Undo</button>` : ''}</li>`;
+    }).join('')}</ul></section>`;
+  }).join('');
+}
+$('dishes').innerHTML = DISHES.map(([n, items]) => `<section class="card dish"><h3>${esc(n)}</h3><ul>${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul></section>`).join('');
+$('ckGroups').addEventListener('click', async ev => {
+  const b = ev.target.closest('button'); if (!b || !fs || !me) return;
+  if (b.dataset.tick) {
+    const id = b.dataset.tick; if (ticks[id]) return;
+    b.disabled = true;
+    try { await F.setDoc(F.doc(fs, 'checklist', id), { by: me, at: Date.now() }); }
+    catch (e) { toast(e?.code === 'permission-denied' ? 'Someone already ticked this off.' : (e?.message || 'Could not save.')); b.disabled = false; }
+  } else if (b.dataset.untick) {
+    const id = b.dataset.untick;
+    try { await F.deleteDoc(F.doc(fs, 'checklist', id)); toast('Unticked.'); }
+    catch (e) { toast(e?.code === 'permission-denied' ? 'Only the person who ticked it (or Krishika) can undo it.' : (e?.message || 'Could not save.')); }
+  }
+});
+
+function render() { const c = compute(); renderStats(c); renderBal(c); renderMembers(); renderList(); renderReqs(); renderAlerts(); renderChecklist(); }
 
 /* ---------- receipts (stored in Firestore as small data URLs) ---------- */
 async function getReceipt(id) {
@@ -567,8 +655,12 @@ function startData() {
   status('Connecting…');
   let got = 0;
   const timer = setTimeout(() => status("Can't reach the database yet. What you see may be out of date.", true), 10000);
-  const ok = () => { if (++got === 2) { clearTimeout(timer); status('Synced live with your team'); } };
+  const ok = () => { if (++got === 3) { clearTimeout(timer); status('Synced live with your team'); } };
   const fail = e => { clearTimeout(timer); status(e?.code === 'permission-denied' ? 'Access denied by the database rules.' : 'Lost the connection. Reload to try again.', true); };
+  unsubs.push(F.onSnapshot(F.collection(fs, 'checklist'), s => {
+    ticks = {}; s.docs.forEach(d => { ticks[d.id] = d.data(); });
+    renderChecklist(); ok();
+  }, fail));
   unsubs.push(F.onSnapshot(F.collection(fs, 'expenses'), s => {
     expenses = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || (b.at || 0) - (a.at || 0));
     render(); ok();
@@ -578,7 +670,7 @@ function startData() {
     render(); ok();
   }, fail));
 }
-function stopData() { unsubs.forEach(u => u()); unsubs = []; expenses = []; reqs = []; receiptCache.clear(); }
+function stopData() { unsubs.forEach(u => u()); unsubs = []; expenses = []; reqs = []; ticks = {}; receiptCache.clear(); }
 
 /* ---------- boot ---------- */
 render();
