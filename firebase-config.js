@@ -23,6 +23,13 @@ export const MEMBERS = [
   { id: "yasin", name: "Yasin" }
 ];
 
+// 3b) View-only people (e.g. a manager). They can see everything but change nothing,
+//     and are not part of the split. Sign-in email: <id>@EMAIL_DOMAIN.
+//     If you change this list, update isViewer() in firestore.rules too.
+export const VIEWERS = [
+  { id: "manager", name: "Manager" }
+];
+
 // 4) The organiser. Only this person can log an expense as paid by someone else,
 //    and edit or delete anyone's expenses. Everyone else can only do that for their own.
 //    If you change this, change isAdmin() in firestore.rules too.

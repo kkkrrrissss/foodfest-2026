@@ -225,6 +225,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 32px}
   <div class="grid">
     <section class="card" aria-labelledby="formH">
       <h2 id="formH">Add an expense</h2>
+      <p id="viewNote" hidden>You're signed in with view-only access. You can see all expenses, receipts, balances and the checklist, but only the team can add or change things.</p>
       <form id="form" novalidate>
         <div class="f"><label for="title">What was it?</label><input id="title" maxlength="80" placeholder="Pizza, cake, fairy lights…" autocomplete="off"></div>
         <div class="row">
@@ -297,7 +298,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 32px}
 <div id="lb" role="dialog" aria-label="Receipt"><img id="lbImg" alt="Receipt"><button id="lbX" type="button">Close</button></div>
 
 <script type="module">
-import { firebaseConfig, EMAIL_DOMAIN, MEMBERS, CURRENCY, ADMIN } from './firebase-config.js';
+import { firebaseConfig, EMAIL_DOMAIN, MEMBERS, CURRENCY, ADMIN, VIEWERS } from './firebase-config.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/11.0.2/';
 const $ = i => document.getElementById(i);
@@ -343,11 +344,13 @@ const fmtWhen = ms => ms ? new Date(ms).toLocaleString(undefined, { day: 'numeri
 const money = n => CURRENCY + Math.abs(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const initials = n => String(n || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
 const mColor = id => COLORS[Math.max(0, members.findIndex(m => m.id === id)) % COLORS.length];
-const mName = id => members.find(m => m.id === id)?.name || 'Someone';
+const viewers = (VIEWERS || []).map(v => ({ id: String(v.id), name: String(v.name) }));
+const mName = id => members.find(m => m.id === id)?.name || viewers.find(v => v.id === id)?.name || 'Someone';
 const av = m => `<span class="av" style="background:${mColor(m.id)}">${esc(initials(m.name))}</span>`;
 const cat = k => CATS.find(c => c[0] === k) || CATS[4];
 const isAdmin = () => !!me && me === ADMIN;
-const canChange = e => isAdmin() || e.paidBy === me;
+const isViewer = () => !!me && viewers.some(v => v.id === me);
+const canChange = e => !isViewer() && (isAdmin() || e.paidBy === me);
 const newId = () => crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
 
 function status(t, warn) { const s = $('status'); s.textContent = t; s.className = warn ? 'warn' : ''; }
@@ -365,8 +368,8 @@ const opts = members.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</opti
 $('cat').innerHTML = CATS.map(c => `<option value="${c[0]}">${c[1]}</option>`).join('');
 $('paidBy').innerHTML = '<option value="">Choose…</option>' + opts;
 $('fWho').innerHTML = '<option value="">Everyone</option>' + opts;
-$('lgWho').innerHTML = '<option value="">Pick your name</option>' + opts;
-try { const last = localStorage.getItem('ff26-last'); if (members.some(m => m.id === last)) $('lgWho').value = last; } catch (e) { }
+$('lgWho').innerHTML = '<option value="">Pick your name</option>' + (viewers.length ? `<optgroup label="Team">${opts}</optgroup><optgroup label="View only">${viewers.map(v => `<option value="${esc(v.id)}">${esc(v.name)}</option>`).join('')}</optgroup>` : opts);
+try { const last = localStorage.getItem('ff26-last'); if ([...members, ...viewers].some(m => m.id === last)) $('lgWho').value = last; } catch (e) { }
 $('date').value = today();
 
 /* ---------- compute ---------- */
@@ -456,7 +459,7 @@ function renderChecklist() {
     const gd = g.items.filter(i => ticks[i[0]]).length;
     return `<section class="card ckcard"><h3>${esc(g.group)}</h3><p class="bsub" style="margin:0">${esc(g.who)} · ${gd} of ${g.items.length}</p><ul class="ck">${g.items.map(([id, label, note]) => {
       const t = ticks[id], undo = t && me && (isAdmin() || t.by === me);
-      return `<li class="${t ? 'done' : ''}"><button class="box" type="button" data-tick="${esc(id)}" ${t ? 'disabled' : ''} aria-pressed="${t ? 'true' : 'false'}" aria-label="${t ? 'Done: ' : 'Tick off '}${esc(label)}"></button>
+      return `<li class="${t ? 'done' : ''}"><button class="box" type="button" data-tick="${esc(id)}" ${t || isViewer() ? 'disabled' : ''} aria-pressed="${t ? 'true' : 'false'}" aria-label="${t ? 'Done: ' : 'Tick off '}${esc(label)}"></button>
         <span class="lbl"><span class="nm">${esc(label)}</span>${note ? `<span class="nt">${esc(note)}</span>` : ''}${t ? `<span class="by">Ticked by ${esc(mName(t.by))} · ${esc(fmtWhen(t.at))}</span>` : ''}</span>
         ${undo ? `<button class="ghost small" data-untick="${esc(id)}" type="button">Undo</button>` : ''}</li>`;
     }).join('')}</ul></section>`;
@@ -464,7 +467,7 @@ function renderChecklist() {
 }
 $('dishes').innerHTML = DISHES.map(([n, items]) => `<section class="card dish"><h3>${esc(n)}</h3><ul>${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul></section>`).join('');
 $('ckGroups').addEventListener('click', async ev => {
-  const b = ev.target.closest('button'); if (!b || !fs || !me) return;
+  const b = ev.target.closest('button'); if (!b || !fs || !me || isViewer()) return;
   if (b.dataset.tick) {
     const id = b.dataset.tick; if (ticks[id]) return;
     b.disabled = true;
@@ -539,7 +542,7 @@ $('rcpt').addEventListener('change', () => { const f = $('rcpt').files[0], p = $
 $('cancelEdit').addEventListener('click', resetForm);
 $('form').addEventListener('submit', async ev => {
   ev.preventDefault();
-  if (!fs || !me) return;
+  if (!fs || !me || isViewer()) return;
   const title = $('title').value.trim(), amount = parseFloat($('amt').value), paidBy = isAdmin() ? $('paidBy').value : me;
   if (!title) { $('title').focus(); return toast('Say what the expense was.'); }
   if (!(amount > 0)) { $('amt').focus(); return toast('Enter an amount above zero.'); }
@@ -596,7 +599,7 @@ $('q').addEventListener('input', renderList); $('fWho').addEventListener('change
 
 /* payments */
 document.addEventListener('click', async ev => {
-  const b = ev.target.closest('button'); if (!b || !fs) return; const d = b.dataset;
+  const b = ev.target.closest('button'); if (!b || !fs || isViewer()) return; const d = b.dataset;
   if (!(d.req || d.pay || d.markpaid || d.cancel || d.unpay)) return;
   b.disabled = true;
   try {
@@ -687,9 +690,10 @@ if (!firebaseConfig || !firebaseConfig.apiKey || /PASTE/i.test(firebaseConfig.ap
       stopData();
       if (!user) { me = ''; render(); return showLogin(); }
       const id = String(user.email || '').split('@')[0];
-      if (!members.some(m => m.id === id)) { a.signOut(auth); return showLogin("That account isn't on the team list."); }
-      me = id; $('meName').textContent = mName(me); $('paidBy').value = me;
+      if (!members.some(m => m.id === id) && !viewers.some(v => v.id === id)) { a.signOut(auth); return showLogin("That account isn't on the team list."); }
+      me = id; $('meName').textContent = mName(me) + (isViewer() ? ' (view only)' : ''); $('paidBy').value = me;
       $('paidBy').disabled = !isAdmin(); $('paidHint').hidden = isAdmin(); resetForm();
+      $('form').hidden = isViewer(); $('viewNote').hidden = !isViewer(); $('formH').textContent = isViewer() ? 'View only' : 'Add an expense';
       $('login').hidden = true; render(); startData();
     });
   } catch (e) {
