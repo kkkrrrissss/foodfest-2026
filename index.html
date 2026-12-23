@@ -305,30 +305,33 @@ const COLORS = ['#c8102e', '#155e3b', '#b8860b', '#1d6fb0', '#7a4fa0', '#d0532a'
 const members = MEMBERS.map((m, i) => ({ id: String(m.id), name: String(m.name), order: i }));
 
 /* Shopping checklist: [id, item, note]. Keep ids unchanged once people start ticking. */
+/* Menu: garlic buns + nachos. Items kept from the earlier list keep their old ids so existing ticks stay. */
 const CHECKLIST = [
-  { group: 'Pre-order', who: 'Yasin & Umang', items: [
-    ['puri', 'Puri (pani puri)', 'Around 400'], ['papdi', 'Papdi puri', '200'], ['nachos', 'Nachos', '30 packets']] },
-  { group: 'DMart run', who: 'Yasin & Umang', items: [
-    ['chana', 'Chana'], ['curd', 'Curd', '2 small packets (optional, papdi chaat uses it)'], ['cheese', 'Cheese, plain (to grate on nachos)', '1–2 kg'],
-    ['oregano', 'Oregano'], ['salt', 'Salt'], ['chaat-masala', 'Chaat masala'], ['black-salt', 'Black salt'],
-    ['red-chilli-powder', 'Red chilli powder', 'For papdi chaat (added from the recipe)'],
-    ['cumin-powder', 'Roasted cumin powder', 'For papdi chaat (added from the recipe)'],
-    ['tissues', 'Tissue packets', '3–4'], ['gloves', 'Hand gloves'], ['caps', 'Caps'], ['garbage-bags', 'Garbage bags']] },
-  { group: 'Disposables', who: 'Yesha & Krishika', items: [
-    ['plates', 'Plates', '3 types'], ['glasses', 'Glasses'], ['spoons', 'Spoons']] },
-  { group: 'Veggies', who: 'Yesha & Krishika', items: [
-    ['potato', 'Potato'], ['onion', 'Onion'], ['tomato', 'Tomato'], ['capsicum', 'Capsicum'], ['corn', 'Sweet corn'],
-    ['mint', 'Mint'], ['green-chilli', 'Green chillies'], ['red-chilli', 'Red chillies'], ['ginger', 'Ginger'],
-    ['coriander', 'Coriander'], ['lemon', 'Lemon']] },
-  { group: 'Chutneys, sev & pani', who: 'Yesha & Krishika', items: [
-    ['chutney-green', 'Green chutney'], ['chutney-red', 'Red chutney'], ['chutney-tamarind', 'Sweet tamarind chutney'],
-    ['sev', 'Barik sev / farsan', 'Check how much comes in 1 kg'], ['pani', 'Pani (tikhu-mithu)', 'Quantity to discuss']] },
-  { group: 'Nachos dips & snacks', who: 'Not assigned yet', items: [
+  { group: 'Garlic buns', items: [
+    ['pav', 'Buns', '60'],
+    ['mozzarella', 'Mozzarella cheese', '2 kg · compare price with Instamart'],
+    ['cheese-500', 'Cheese, plain', '500 g'],
+    ['garlic-butter', 'Garlic butter', '1–2 packets (lists differ)'],
+    ['butter', 'Butter, plain', '2–4 packets or one 500 g pack (lists differ)'],
+    ['grated-garlic', 'Grated garlic', '1 kg'],
+    ['chilli-flakes', 'Chilli flakes', '5 · depends on packet size, else check Instamart / Zepto'],
+    ['oregano', 'Oregano', '5 · depends on packet size, else check Instamart / Zepto'],
+    ['coriander', 'Coriander leaves'],
+    ['ketchup', 'Ketchup', '2 kg']] },
+  { group: 'Nachos', items: [
+    ['nachos', 'Nachos', '30 packets'],
+    ['nachos-black', 'Nachos, black flaming hot', 'Packets · quantity to decide'],
+    ['cheese', 'Cheese, plain (to grate on nachos)', '1–2 kg'],
     ['salsa', 'Salsa dip'],
     ['tandoori-sauce', 'Tandoori sauce'],
     ['mayo', 'Mayonnaise'],
-    ['nachos-black', 'Nachos, black flaming hot', 'Packets · quantity to decide'],
-    ['wafers', 'Wafers', '5 salted + 5 masala']] }
+    ['onion', 'Onion'], ['tomato', 'Tomato'], ['capsicum', 'Capsicum'], ['corn', 'Sweet corn']] },
+  { group: 'Snacks', items: [
+    ['wafers', 'Wafers', '5 salted + 5 masala']] },
+  { group: 'Supplies & basics', items: [
+    ['salt', 'Salt', '1 kg'],
+    ['plates', 'Plates', '3 types'], ['glasses', 'Glasses'], ['spoons', 'Spoons'],
+    ['tissues', 'Tissue packets', '3–4'], ['gloves', 'Hand gloves'], ['caps', 'Caps'], ['garbage-bags', 'Garbage bags']] }
 ];
 let ticks = {};
 
@@ -455,7 +458,7 @@ function renderChecklist() {
   $('ckBar').style.width = (all.length ? done / all.length * 100 : 0).toFixed(1) + '%';
   $('ckGroups').innerHTML = CHECKLIST.map(g => {
     const gd = g.items.filter(i => ticks[i[0]]).length;
-    return `<section class="card ckcard"><h3>${esc(g.group)}</h3><p class="bsub" style="margin:0">${esc(g.who)} · ${gd} of ${g.items.length}</p><ul class="ck">${g.items.map(([id, label, note]) => {
+    return `<section class="card ckcard"><h3>${esc(g.group)}</h3><p class="bsub" style="margin:0">${g.who ? esc(g.who) + ' · ' : ''}${gd} of ${g.items.length}</p><ul class="ck">${g.items.map(([id, label, note]) => {
       const t = ticks[id], undo = t && me && (isAdmin() || t.by === me);
       return `<li class="${t ? 'done' : ''}"><button class="box" type="button" data-tick="${esc(id)}" ${t || isViewer() ? 'disabled' : ''} aria-pressed="${t ? 'true' : 'false'}" aria-label="${t ? 'Done: ' : 'Tick off '}${esc(label)}"></button>
         <span class="lbl"><span class="nm">${esc(label)}</span>${note ? `<span class="nt">${esc(note)}</span>` : ''}${t ? `<span class="by">Ticked by ${esc(mName(t.by))} · ${esc(fmtWhen(t.at))}</span>` : ''}</span>
