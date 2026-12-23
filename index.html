@@ -216,7 +216,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 32px}
 
 <div class="whobar">
   <div class="who"><span>Signed in as <b id="meName">…</b></span><button class="ghost small" id="signOut" type="button">Sign out</button></div>
-  <nav class="jump" aria-label="Sections"><a href="#expenses">Expenses</a><a href="#checklist">Checklist</a><a href="#menu">Menu</a></nav>
+  <nav class="jump" aria-label="Sections"><a href="#expenses">Expenses</a><a href="#checklist">Checklist</a></nav>
   <span id="status">Connecting…</span>
 </div>
 
@@ -277,9 +277,6 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 32px}
   </div>
   <div class="ckgrid" id="ckGroups"></div>
 
-  <div class="list-head" id="menu"><h2>On the menu</h2></div>
-  <div class="dishes" id="dishes"></div>
-
   <div class="team">
     <section class="card" aria-labelledby="reqH">
       <h2 id="reqH">Payment requests</h2>
@@ -332,11 +329,6 @@ const CHECKLIST = [
     ['mayo', 'Mayonnaise'],
     ['nachos-black', 'Nachos, black flaming hot', 'Packets · quantity to decide'],
     ['wafers', 'Wafers', '5 salted + 5 masala']] }
-];
-const DISHES = [
-  ['Papdi chaat', ['Boiled potatoes', 'Papdi (crispy puris)', 'Chopped coriander', 'Chopped onion', 'Sev', 'Black salt', 'Red chilli powder', 'Roasted cumin powder', 'Chaat masala', 'Tamarind chutney', 'Green chutney (coriander and mint)', 'Curd']],
-  ['Pani puri', ['Boiled potatoes', 'Puri (golgappa)', 'Tikhu-mithu pani', 'Chaat masala', 'Regular salt', 'Black salt', 'Lemon juice']],
-  ['Nachos chaat', ['Nachos', 'Capsicum', 'Chopped tomato', 'Chopped onion', 'Boiled sweet corn', 'Green chutney', 'Salsa dip', 'Tandoori sauce', 'Mayonnaise', 'Grated cheese']]
 ];
 let ticks = {};
 
@@ -471,7 +463,6 @@ function renderChecklist() {
     }).join('')}</ul></section>`;
   }).join('');
 }
-$('dishes').innerHTML = DISHES.map(([n, items]) => `<section class="card dish"><h3>${esc(n)}</h3><ul>${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul></section>`).join('');
 $('ckGroups').addEventListener('click', async ev => {
   const b = ev.target.closest('button'); if (!b || !fs || !me || isViewer()) return;
   if (b.dataset.tick) {
