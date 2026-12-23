@@ -126,6 +126,11 @@ main{max-width:1240px;margin:0 auto;padding:20px 16px 48px}
 .jump a:hover{border-color:var(--red)}
 .prog{flex:1 1 220px;max-width:360px;font-size:14px}
 .prog .bar{height:12px;margin-top:4px}
+.alert.soft{background:var(--soft);color:var(--ink)}
+.ckadmin{margin-bottom:14px}
+.ckadmin h3{margin:0 0 10px;font-size:18px}
+.row3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:0 12px}
+.ckact{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .ckgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px;align-items:start}
 .ckcard h3,.dish h3{margin:0;font-size:20px}
 ul.ck{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px}
@@ -275,6 +280,19 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 32px}
     <h2>Shopping checklist</h2>
     <div class="prog"><b id="ckCount">–</b><div class="bar"><i id="ckBar" style="width:0"></i></div></div>
   </div>
+  <section class="card ckadmin" id="ckAdmin" hidden aria-labelledby="ckFormH">
+    <div id="ckImport" class="alert soft" hidden><span>To add, edit or remove checklist items from here, first load the current list into the database. Ticks stay as they are.</span><button class="btn small" id="ckImportBtn" type="button">Load the list</button></div>
+    <form id="ckForm" novalidate hidden>
+      <h3 id="ckFormH">Add a checklist item <span class="bsub">(only you can see this)</span></h3>
+      <div class="row3">
+        <div class="f"><label for="ckLabel">Item</label><input id="ckLabel" maxlength="80" placeholder="e.g. Jalapeños" autocomplete="off"></div>
+        <div class="f"><label for="ckNote">Note (optional)</label><input id="ckNote" maxlength="120" placeholder="Quantity, where to buy…" autocomplete="off"></div>
+        <div class="f"><label for="ckGroup">Group</label><select id="ckGroup"></select></div>
+        <div class="f" id="ckNewWrap" hidden><label for="ckNewGroup">New group name</label><input id="ckNewGroup" maxlength="40" autocomplete="off"></div>
+      </div>
+      <div class="actions"><button class="btn" id="ckSave" type="submit">Add item</button><button class="ghost" id="ckCancel" type="button" hidden>Cancel</button></div>
+    </form>
+  </section>
   <div class="ckgrid" id="ckGroups"></div>
 
   <div class="team">
@@ -333,7 +351,7 @@ const CHECKLIST = [
     ['plates', 'Plates', '3 types'], ['glasses', 'Glasses'], ['spoons', 'Spoons'],
     ['tissues', 'Tissue packets', '3–4'], ['gloves', 'Hand gloves'], ['caps', 'Caps'], ['garbage-bags', 'Garbage bags']] }
 ];
-let ticks = {};
+let ticks = {}, ckItems = [], ckLoaded = false, ckEditing = null, ckPendingDel = null;
 
 let fs, auth, F = {}, me = '', expenses = [], reqs = [], editing = null, lastDel = null, unsubs = [];
 const receiptCache = new Map(), receiptLoading = new Set();
@@ -452,22 +470,101 @@ function renderList() {
   }).join('') : `<p class="empty">${expenses.length ? 'Nothing matches that search.' : 'No expenses yet. The first mince pie is on someone!'}</p>`;
   loadThumbs();
 }
+/* Checklist items live in Firestore (checklistItems), editable by Krishika only.
+   Until they are loaded there, the built-in CHECKLIST above is shown. */
+const defaultItems = () => CHECKLIST.flatMap((g, gi) => g.items.map(([id, label, note], i) => ({ id, label, note: note || '', group: g.group, order: gi * 100 + i })));
+const usingDb = () => ckItems.length > 0;
+const allItems = () => (usingDb() ? ckItems : defaultItems()).slice().sort((a, b) => (+a.order || 0) - (+b.order || 0));
+const groupsOf = list => [...new Set(list.map(i => String(i.group || 'Other')))];
 function renderChecklist() {
-  const all = CHECKLIST.flatMap(g => g.items), done = all.filter(i => ticks[i[0]]).length;
-  $('ckCount').textContent = `${done} of ${all.length} done`;
-  $('ckBar').style.width = (all.length ? done / all.length * 100 : 0).toFixed(1) + '%';
-  $('ckGroups').innerHTML = CHECKLIST.map(g => {
-    const gd = g.items.filter(i => ticks[i[0]]).length;
-    return `<section class="card ckcard"><h3>${esc(g.group)}</h3><p class="bsub" style="margin:0">${g.who ? esc(g.who) + ' · ' : ''}${gd} of ${g.items.length}</p><ul class="ck">${g.items.map(([id, label, note]) => {
+  const list = allItems(), done = list.filter(i => ticks[i.id]).length, adm = isAdmin(), editable = adm && usingDb();
+  $('ckCount').textContent = `${done} of ${list.length} done`;
+  $('ckBar').style.width = (list.length ? done / list.length * 100 : 0).toFixed(1) + '%';
+  $('ckAdmin').hidden = !adm || (!editable && !ckLoaded);
+  $('ckImport').hidden = !(adm && ckLoaded && !usingDb());
+  $('ckForm').hidden = !editable;
+  if (editable) {
+    const cur = $('ckGroup').value;
+    $('ckGroup').innerHTML = groupsOf(list).map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('') + '<option value="__new">New group…</option>';
+    if ([...$('ckGroup').options].some(o => o.value === cur)) $('ckGroup').value = cur;
+    $('ckNewWrap').hidden = $('ckGroup').value !== '__new';
+  }
+  $('ckGroups').innerHTML = groupsOf(list).map(g => {
+    const its = list.filter(i => String(i.group || 'Other') === g), gd = its.filter(i => ticks[i.id]).length;
+    return `<section class="card ckcard"><h3>${esc(g)}</h3><p class="bsub" style="margin:0">${gd} of ${its.length}</p><ul class="ck">${its.map(({ id, label, note }) => {
       const t = ticks[id], undo = t && me && (isAdmin() || t.by === me);
+      const admBtns = editable ? `<button class="ghost small" data-ckedit="${esc(id)}" type="button" aria-label="Edit ${esc(label)}">Edit</button><button class="ghost small" data-ckdel="${esc(id)}" type="button" aria-label="Remove ${esc(label)}">${ckPendingDel === id ? 'Sure?' : 'Remove'}</button>` : '';
       return `<li class="${t ? 'done' : ''}"><button class="box" type="button" data-tick="${esc(id)}" ${t || isViewer() ? 'disabled' : ''} aria-pressed="${t ? 'true' : 'false'}" aria-label="${t ? 'Done: ' : 'Tick off '}${esc(label)}"></button>
         <span class="lbl"><span class="nm">${esc(label)}</span>${note ? `<span class="nt">${esc(note)}</span>` : ''}${t ? `<span class="by">Ticked by ${esc(mName(t.by))} · ${esc(fmtWhen(t.at))}</span>` : ''}</span>
-        ${undo ? `<button class="ghost small" data-untick="${esc(id)}" type="button">Undo</button>` : ''}</li>`;
+        ${undo || admBtns ? `<span class="ckact">${undo ? `<button class="ghost small" data-untick="${esc(id)}" type="button">Undo</button>` : ''}${admBtns}</span>` : ''}</li>`;
     }).join('')}</ul></section>`;
-  }).join('');
+  }).join('') || '<p class="empty">No items on the checklist yet.</p>';
 }
+function ckReset() {
+  ckEditing = null; $('ckForm').reset(); $('ckFormH').firstChild.textContent = 'Add a checklist item ';
+  $('ckSave').textContent = 'Add item'; $('ckCancel').hidden = true; renderChecklist();
+}
+const nextOrder = group => {
+  const inG = ckItems.filter(i => i.group === group);
+  return inG.length ? Math.max(...inG.map(i => +i.order || 0)) + 1 : Math.max(0, ...ckItems.map(i => +i.order || 0)) + 100;
+};
+$('ckGroup').addEventListener('change', () => { $('ckNewWrap').hidden = $('ckGroup').value !== '__new'; if (!$('ckNewWrap').hidden) $('ckNewGroup').focus(); });
+$('ckCancel').addEventListener('click', ckReset);
+$('ckForm').addEventListener('submit', async ev => {
+  ev.preventDefault(); if (!isAdmin() || !fs) return;
+  const label = $('ckLabel').value.trim(), note = $('ckNote').value.trim();
+  let group = $('ckGroup').value;
+  if (!label) { $('ckLabel').focus(); return toast('Type the item name.'); }
+  if (group === '__new') { group = $('ckNewGroup').value.trim(); if (!group) { $('ckNewGroup').focus(); return toast('Name the new group.'); } }
+  group = group.slice(0, 40);
+  $('ckSave').disabled = true;
+  try {
+    if (ckEditing) {
+      const it = ckItems.find(i => i.id === ckEditing);
+      await F.updateDoc(F.doc(fs, 'checklistItems', ckEditing), { label: label.slice(0, 80), note: note.slice(0, 120), group, order: it && it.group === group ? it.order : nextOrder(group) });
+      toast('Item updated.');
+    } else {
+      await F.setDoc(F.doc(fs, 'checklistItems', newId()), { label: label.slice(0, 80), note: note.slice(0, 120), group, order: nextOrder(group), at: Date.now() });
+      toast('Added "' + label + '".');
+    }
+    ckReset(); $('ckGroup').value = group; $('ckLabel').focus();
+  } catch (e) { toast(e?.code === 'permission-denied' ? 'Not allowed. Check the new Firestore rules are published.' : (e?.message || 'Could not save.')); }
+  finally { $('ckSave').disabled = false; }
+});
+$('ckImportBtn').addEventListener('click', async () => {
+  if (!isAdmin() || !fs || usingDb()) return;
+  const b = $('ckImportBtn'); b.disabled = true;
+  try {
+    const batch = F.writeBatch(fs), now = Date.now();
+    defaultItems().forEach(i => batch.set(F.doc(fs, 'checklistItems', i.id), { label: i.label, note: i.note, group: i.group, order: i.order, at: now }));
+    await batch.commit();
+    toast('List loaded. You can now add, edit and remove items here.');
+  } catch (e) { toast(e?.code === 'permission-denied' ? 'Publish the new Firestore rules first.' : (e?.message || 'Could not load the list.')); }
+  finally { b.disabled = false; }
+});
 $('ckGroups').addEventListener('click', async ev => {
   const b = ev.target.closest('button'); if (!b || !fs || !me || isViewer()) return;
+  if (b.dataset.ckedit && isAdmin()) {
+    const it = ckItems.find(i => i.id === b.dataset.ckedit); if (!it) return;
+    ckEditing = it.id; $('ckLabel').value = it.label || ''; $('ckNote').value = it.note || '';
+    $('ckGroup').value = it.group; $('ckNewWrap').hidden = true;
+    $('ckFormH').firstChild.textContent = 'Edit checklist item '; $('ckSave').textContent = 'Save changes'; $('ckCancel').hidden = false;
+    $('ckAdmin').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+    $('ckLabel').focus({ preventScroll: true });
+    return;
+  }
+  if (b.dataset.ckdel && isAdmin()) {
+    const id = b.dataset.ckdel;
+    if (ckPendingDel !== id) { ckPendingDel = id; renderChecklist(); setTimeout(() => { if (ckPendingDel === id) { ckPendingDel = null; renderChecklist(); } }, 4000); return; }
+    ckPendingDel = null;
+    try {
+      await F.deleteDoc(F.doc(fs, 'checklistItems', id));
+      if (ticks[id]) await F.deleteDoc(F.doc(fs, 'checklist', id)).catch(() => { });
+      if (ckEditing === id) ckReset();
+      toast('Item removed.');
+    } catch (e) { toast(e?.message || 'Could not remove.'); }
+    return;
+  }
   if (b.dataset.tick) {
     const id = b.dataset.tick; if (ticks[id]) return;
     b.disabled = true;
@@ -658,8 +755,13 @@ function startData() {
   status('Connecting…');
   let got = 0;
   const timer = setTimeout(() => status("Can't reach the database yet. What you see may be out of date.", true), 10000);
-  const ok = () => { if (++got === 3) { clearTimeout(timer); status('Synced live with your team'); } };
+  const ok = () => { if (++got === 4) { clearTimeout(timer); status('Synced live with your team'); } };
   const fail = e => { clearTimeout(timer); status(e?.code === 'permission-denied' ? 'Access denied by the database rules.' : 'Lost the connection. Reload to try again.', true); };
+  unsubs.push(F.onSnapshot(F.collection(fs, 'checklistItems'), s => {
+    ckItems = s.docs.map(d => { const x = d.data(); return { id: d.id, label: String(x.label || ''), note: String(x.note || ''), group: String(x.group || 'Other'), order: +x.order || 0 }; });
+    if (!s.metadata.fromCache) ckLoaded = true;
+    renderChecklist(); ok();
+  }, fail));
   unsubs.push(F.onSnapshot(F.collection(fs, 'checklist'), s => {
     ticks = {}; s.docs.forEach(d => { ticks[d.id] = d.data(); });
     renderChecklist(); ok();
@@ -673,7 +775,7 @@ function startData() {
     render(); ok();
   }, fail));
 }
-function stopData() { unsubs.forEach(u => u()); unsubs = []; expenses = []; reqs = []; ticks = {}; receiptCache.clear(); }
+function stopData() { unsubs.forEach(u => u()); unsubs = []; expenses = []; reqs = []; ticks = {}; ckItems = []; ckLoaded = false; ckEditing = null; receiptCache.clear(); }
 
 /* ---------- boot ---------- */
 render();
